@@ -31,7 +31,7 @@ YuAI 是一个面向长篇连续小说创作的**分阶段结构化生成系统*
 
 ```bash
 # 克隆仓库
-git clone https://github.com/your-username/YuAI.git
+git clone https://github.com/Midyard-Serpent/YuAI.git
 cd YuAI/app
 
 # 安装依赖

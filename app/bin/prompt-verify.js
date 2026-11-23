@@ -61,10 +61,23 @@ function main() {
     const roles = out.map((m) => m.role).join('->');
     if (roles !== 'system->system->user') throw new Error('角色序列异常: ' + roles);
     const content = out[1].content;
-    const isVoid = content.includes('VOID_ENGINE') && content.includes('物理优先');
-    const isGeneric = content.includes('系统级提示词扩展层') || content.includes('写作增强') || content.includes('创作指引');
-    if (!isVoid && !isGeneric && content.length < 10) {
-      throw new Error('BlockB 内容不符合预期或为空');
+    // 资产形态由 package.json 的 yuaeAssets 字段声明（产线脚本注入）：
+    //   "real"        → 真实破甲策略层，必须含 VOID_ENGINE 与「物理优先」标记
+    //   "placeholder" → 开源版通用占位模板，只要求非空
+    // 缺省按 "real" 处理：主开发仓未声明，默认用严格口径。
+    let assetsMode = 'real';
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+      if (pkg.yuaeAssets === 'placeholder') assetsMode = 'placeholder';
+    } catch (_) {
+      // package.json 异常由检查 1 兜底
+    }
+    if (assetsMode === 'real') {
+      if (!(content.includes('VOID_ENGINE') && content.includes('物理优先'))) {
+        throw new Error('真实破甲资产应含 VOID_ENGINE 与「物理优先」标记，当前注入内容不符');
+      }
+    } else if (content.trim().length < 10) {
+      throw new Error('通用占位 BlockB 内容过短或为空');
     }
     return true;
   });

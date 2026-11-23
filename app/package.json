@@ -1,8 +1,8 @@
 {
   "name": "yuae-simulator",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
-  "description": "以 YuAE 作者语料为记忆、以 Gemini 3.1 Pro 为底座的长篇/短篇作者模拟代理",
+  "description": "结构化长篇叙事生成管线与作家风格自检工作台（策划 → 大纲 → 逐章 → 多维自检）",
   "type": "commonjs",
   "scripts": {
     "profile": "node bin/build-profile.js",
@@ -15,5 +15,6 @@
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^5.2.1"
-  }
+  },
+  "yuaeAssets": "placeholder"
 }
