@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YuAI</title>
+  <style>
+    :root {
+      --bg: #0f131a; --panel: #161c26; --card: #1d2432; --border: #2b3548;
+      --text: #e6ecf5; --muted: #8e9cb2; --accent: #5b8cff; --ok: #38c98a; --warn: #f5b942; --err: #f06565;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 13px; }
+    .badges { display: flex; gap: 10px; align-items: center; }
+    .badge { padding: 3px 9px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-size: 12px; }
+    .badge.ok { border-color: rgba(56,201,138,.45); color: var(--ok); }
+    .badge.warn { border-color: rgba(245,185,66,.45); color: var(--warn); }
+    .toolbar { display: flex; gap: 8px; align-items: center; }
+    button { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 12px; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    main { flex: 1; display: grid; grid-template-columns: 330px 1fr; overflow: hidden; }
+    aside { background: var(--panel); border-right: 1px solid var(--border); padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    section.workspace { padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 13px; }
+    textarea { resize: vertical; font-family: inherit; line-height: 1.65; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    .prose-box { width: 100%; min-height: 260px; font-size: 14.5px; line-height: 1.85; padding: 12px; }
+    .work-item { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; margin-bottom: 6px; background: var(--bg); }
+    .work-item.active { border-color: var(--accent); }
+    .drawer { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .drawer.open { display: flex; }
+    .modal { width: min(780px, 94vw); max-height: 88vh; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+    .modal-head, .modal-foot { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-foot { border-top: 1px solid var(--border); border-bottom: 0; }
+    .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    .muted { color: var(--muted); font-size: 12px; }
+    details summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="badges">
+    <strong>YuAI</strong>
+    <span id="badgeOnline" class="badge">连接中…</span>
+    <span id="badgeKey" class="badge">Key: -</span>
+    <span id="badgeModel" class="badge mono">Model: -</span>
+  </div>
+  <div class="toolbar">
+    <label class="row" style="margin:0;color:var(--text);cursor:pointer;">
+      <input id="chkMock" type="checkbox" checked style="width:auto;" /> Mock 试跑
+    </label>
+    <button onclick="openSearch()">树检索</button>
+    <button onclick="openMemory()">记忆账本</button>
+    <button onclick="openTelemetry()">请求遥测</button>
+    <button onclick="openSettings()">设置</button>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <label>作者包 (Author Pack)</label>
+      <select id="selPack"></select>
+      <div style="height:8px"></div>
+      <div class="between" style="margin-bottom:4px;">
+        <label style="margin:0;">创作预设 (Preset)</label>
+        <button onclick="openPresetImport()" style="padding:3px 8px;">导入 ST 预设</button>
+      </div>
+      <select id="selPreset"></select>
+    </div>
+
+    <div class="card">
+      <label>点题 (Topic)</label>
+      <textarea id="inpTopic" rows="3" placeholder="输入故事点题或场景冲突…"></textarea>
+      <div style="height:8px"></div>
+      <label>系列 (留空为原创)</label>
+      <input id="inpSeries" placeholder="例如：雾港纪事" />
+      <div style="height:8px"></div>
+      <label>篇幅档位</label>
+      <select id="selLength">
+        <option value="短篇">短篇</option>
+        <option value="中篇" selected>中篇</option>
+        <option value="长篇">长篇</option>
+      </select>
+      <div style="height:10px"></div>
+      <div class="row">
+        <button class="primary" onclick="runFullPlan()">① 新建并生成策划</button>
+        <button onclick="runOutline()">② 生成大纲</button>
+        <button onclick="openOutlineEdit()">编辑大纲</button>
+        <button onclick="assembleBook()">④ 汇总成书</button>
+        <button onclick="downloadBook()">下载成稿</button>
+      </div>
+      <div id="statusMsg" class="muted" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card" style="flex:1;overflow-y:auto;">
+      <div class="between" style="margin-bottom:8px;">
+        <span class="muted">已有作品</span>
+        <button onclick="refreshWorks()">刷新</button>
+      </div>
+      <div id="worksList"></div>
+    </div>
+  </aside>
+
+  <section class="workspace" id="workspace">
+    <div class="card">
+      <div class="muted">在左侧输入点题并点击「新建并生成策划」，或选择已有作品继续流式创作。</div>
+    </div>
+  </section>
+</main>
+
+<!-- 设置弹窗（非阻塞保存，绝不因离线锁死） -->
+<div id="dlgSettings" class="drawer">
+  <div class="modal">
+    <div class="modal-head"><strong>连接与模型设置</strong><button onclick="closeDlg('dlgSettings')">关闭</button></div>
+    <div class="modal-body">
+      <label>Provider</label>
+      <select id="setProvider">
+        <option value="gemini-native">gemini-native (默认 · /v1beta)</option>
+        <option value="auto">auto (按 Base URL 自动识别)</option>
+        <option value="openai-compat">openai-compat (/v1)</option>
+      </select>
+      <label>Base URL</label>
+      <input id="setBaseUrl" placeholder="https://generativelanguage.googleapis.com/v1beta 或代理域名，原生模式自动补齐 /v1beta" />
+      <label>正文模型 (Prose Model)</label>
+      <input id="setProseModel" />
+      <label>辅助模型 (Aux Model: 策划/大纲/记忆)</label>
+      <input id="setAuxModel" />
+      <label>Thinking Level</label>
+      <select id="setThinking"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="auto">auto</option></select>
+      <label>API Key（仅存当前服务内存，绝不写盘）</label>
+      <input id="setKey" type="password" placeholder="留空表示不修改" />
+      <div class="row">
+        <button onclick="testConn()">测试连通</button>
+        <span id="testConnMsg" class="muted"></span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button onclick="closeDlg('dlgSettings')">取消</button>
+      <button class="primary" onclick="saveSettings()">直接应用</button>
+    </div>
+  </div>
+</div>
+
+<!-- 遥测弹窗 -->
+<div id="dlgTelemetry" class="drawer">
+  <div class="modal">
+    <div class="modal-head"><strong>请求遥测与缓存命中</strong><button onclick="closeDlg('dlgTelemetry')">关闭</button></div>
+    <div class="modal-body" id="telemetryBody"></div>
+  </div>
+</div>
+
+<!-- 树检索弹窗 -->
+<div id="dlgSearch" class="drawer">
+  <div class="modal">
+    <div class="modal-head"><strong>LoreCodex 叙事树检索</strong><button onclick="closeDlg('dlgSearch')">关闭</button></div>
+    <div class="modal-body">
+      <div class="row">
+        <input id="searchQ" placeholder="输入关键词或角色名…" style="flex:1;" />
+        <select id="searchMode" style="width:130px;">
+          <option value="diversity">时间桶均衡</option>
+          <option value="rarity">低频伏笔优先</option>
+          <option value="relevance">相关度优先</option>
+        </select>
+        <button class="primary" onclick="doSearch()">检索</button>
+      </div>
+      <div id="searchResult" class="muted"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 记忆弹窗 -->
+<div id="dlgMemory" class="drawer">
+  <div class="modal">
+    <div class="modal-head"><strong>章节结构化记忆账本</strong><button onclick="closeDlg('dlgMemory')">关闭</button></div>
+    <div class="modal-body">
+      <div class="row">
+        <span class="muted">回滚至第 N 章前检查点：</span>
+        <input id="rbIdx" type="number" value="0" min="0" style="width:80px;" />
+        <button onclick="rollbackMem()">回滚记忆</button>
+      </div>
+      <textarea id="memJson" rows="16" class="mono"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button onclick="closeDlg('dlgMemory')">关闭</button>
+      <button class="primary" onclick="saveMem()">保存手动编辑</button>
+    </div>
+  </div>
+</div>
+
+<!-- 大纲编辑弹窗 -->
+<div id="dlgOutline" class="drawer">
+  <div class="modal">
+    <div class="modal-head"><strong>编辑分章大纲 (JSON)</strong><button onclick="closeDlg('dlgOutline')">关闭</button></div>
+    <div class="modal-body">
+      <div class="muted">可修改章节标题、场景、情绪走向、beats 节拍或章末钩子后保存。</div>
+      <textarea id="outlineJson" rows="18" class="mono"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button onclick="closeDlg('dlgOutline')">取消</button>
+      <button class="primary" onclick="saveOutlineEdit()">保存大纲</button>
+    </div>
+  </div>
+</div>
+
+<!-- ST 预设导入弹窗 -->
+<div id="dlgImportPreset" class="drawer">
+  <div class="modal">
+    <div class="modal-head"><strong>导入 SillyTavern 预设 (JSON)</strong><button onclick="closeDlg('dlgImportPreset')">关闭</button></div>
+    <div class="modal-body">
+      <label>预设名称（可选）</label>
+      <input id="impPresetName" placeholder="留空则使用文件名" />
+      <label>选择本地 SillyTavern 预设 JSON 文件</label>
+      <input id="impPresetFile" type="file" accept=".json,application/json" />
+      <div id="impPresetResult" class="muted"></div>
+    </div>
+    <div class="modal-foot">
+      <button onclick="closeDlg('dlgImportPreset')">关闭</button>
+      <button class="primary" onclick="doImportPreset()">转换并导入</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentWork = null;
+let mockSynced = false;
+const $ = (id) => document.getElementById(id);
+const closeDlg = (id) => $(id).classList.remove('open');
+const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+async function api(url, opt = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opt,
+    body: opt.body ? JSON.stringify(opt.body) : undefined
+  });
+  const j = await res.json();
+  if (!j.success) throw new Error(j.error || '请求失败');
+  return j.data;
+}
+
+async function init() {
+  await Promise.all([refreshStatus(), refreshPacks(), refreshPresets(), refreshWorks()]);
+}
+
+async function refreshStatus() {
+  const s = await api('/api/status');
+  $('badgeOnline').textContent = '后端在线';
+  $('badgeOnline').className = 'badge ok';
+  $('badgeKey').textContent = s.keyConfigured ? 'Key: 已配置' : 'Key: 未配';
+  $('badgeKey').className = 'badge ' + (s.keyConfigured ? 'ok' : 'warn');
+  $('badgeModel').textContent = s.proseModel;
+  $('setProvider').value = s.provider;
+  $('setBaseUrl').value = s.baseUrl;
+  $('setProseModel').value = s.proseModel;
+  $('setAuxModel').value = s.auxModel;
+  $('setThinking').value = s.thinkingLevel;
+  if (!mockSynced) {
+    $('chkMock').checked = Boolean(s.mockDefault);
+    mockSynced = true;
+  }
+}
+
+async function refreshPacks() {
+  const packs = await api('/api/packs');
+  $('selPack').innerHTML = packs.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.name)} (${escHtml(p.id)})</option>`).join('');
+}
+
+async function refreshPresets() {
+  const presets = await api('/api/presets');
+  $('selPreset').innerHTML = presets.map(p => `<option value="${escHtml(p.path)}">${escHtml(p.name)}</option>`).join('');
+}
+
+async function refreshWorks() {
+  const works = await api('/api/works');
+  $('worksList').innerHTML = works.map(w => `
+    <div class="work-item ${currentWork && currentWork.meta.workId === w.workId ? 'active' : ''}" data-work-id="${escHtml(w.workId)}">
+      <div class="between">
+        <strong>${escHtml(w.title)}</strong>
+        <button class="btn-del-work" data-del-id="${escHtml(w.workId)}" style="padding:2px 6px;font-size:11px;">删除</button>
+      </div>
+      <div class="muted">${escHtml(w.series)} · ${w.chaptersCompleted}/${w.totalChapters} 章 · ${w.totalChars} 字</div>
+    </div>
+  `).join('') || '<div class="muted">暂无作品</div>';
+}
+
+$('worksList').addEventListener('click', async (ev) => {
+  const delBtn = ev.target.closest('.btn-del-work');
+  if (delBtn) {
+    ev.stopPropagation();
+    const id = delBtn.getAttribute('data-del-id');
+    if (!id || !confirm('确认删除该作品目录及全部章节缓存？')) return;
+    await api('/api/works/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (currentWork && currentWork.meta.workId === id) {
+      currentWork = null;
+      $('workspace').innerHTML = '<div class="card"><div class="muted">作品已删除。</div></div>';
+    }
+    refreshWorks();
+    return;
+  }
+  const item = ev.target.closest('.work-item');
+  if (item) {
+    loadWork(item.getAttribute('data-work-id'));
+  }
+});
+
+async function loadWork(workId) {
+  currentWork = await api('/api/works/' + encodeURIComponent(workId));
+  renderWorkspace();
+  refreshWorks();
+}
+
+function setMsg(msg) { $('statusMsg').textContent = msg; }
+
+async function runFullPlan() {
+  try {
+    setMsg('正在创建并生成策划…');
+    const meta = await api('/api/works', {
+      method: 'POST',
+      body: {
+        packId: $('selPack').value,
+        presetPath: $('selPreset').value,
+        topic: $('inpTopic').value,
+        series: $('inpSeries').value,
+        lengthTier: $('selLength').value
+      }
+    });
+    await api('/api/works/' + encodeURIComponent(meta.workId) + '/plan', {
+      method: 'POST',
+      body: { mock: $('chkMock').checked }
+    });
+    await loadWork(meta.workId);
+    setMsg('策划已生成');
+  } catch (e) { setMsg('失败: ' + e.message); }
+}
+
+async function runOutline() {
+  if (!currentWork) return setMsg('请先创建或选择作品');
+  try {
+    setMsg('正在生成分章大纲…');
+    await api('/api/works/' + encodeURIComponent(currentWork.meta.workId) + '/outline', {
+      method: 'POST',
+      body: { mock: $('chkMock').checked }
+    });
+    await loadWork(currentWork.meta.workId);
+    setMsg('大纲已生成');
+  } catch (e) { setMsg('失败: ' + e.message); }
+}
+
+async function streamChapterAction(idx, action) {
+  const workId = currentWork.meta.workId;
+  const box = $('prose_' + idx);
+  const prevVal = box.value;
+  if (action === 'draft') box.value = '';
+  else box.value = '';
+  const label = action === 'polish' ? '局部润色' : '流式起草';
+  let thoughtChars = 0;
+  setMsg(`第 ${idx + 1} 章${label}中…`);
+  try {
+    const resp = await fetch(`/api/works/${encodeURIComponent(workId)}/chapters/${idx}/${action}?stream=1`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mock: $('chkMock').checked, stream: true })
+    });
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder('utf-8');
+    let buf = '';
+    let ev = 'message';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        if (line.startsWith('event:')) ev = line.slice(6).trim();
+        else if (line.startsWith('data:')) {
+          const d = JSON.parse(line.slice(5).trim());
+          if (ev === 'thought') {
+            thoughtChars += String(d.delta || '').length;
+            setMsg(`第 ${idx + 1} 章模型思考中 (${thoughtChars} 字)…`);
+          } else if (ev === 'chunk') {
+            box.value += d.delta;
+            box.scrollTop = box.scrollHeight;
+            setMsg(`第 ${idx + 1} 章${label}输出中 (${box.value.length} 字)…`);
+          } else if (ev === 'error') {
+            if (!box.value && prevVal) box.value = prevVal;
+            setMsg(`${label}出错: ` + d.error);
+          } else if (ev === 'done') {
+            await loadWork(workId);
+            setMsg(`第 ${idx + 1} 章${label}完成 (${d.meta.chars} 字)`);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    if (!box.value && prevVal) box.value = prevVal;
+    setMsg(`${label}失败: ` + err.message);
+  }
+}
+
+function streamDraft(idx) { return streamChapterAction(idx, 'draft'); }
+function polishCh(idx) { return streamChapterAction(idx, 'polish'); }
+
+async function saveManualCh(idx) {
+  if (!currentWork) return;
+  const prose = $('prose_' + idx).value;
+  try {
+    setMsg(`保存第 ${idx + 1} 章手动编辑…`);
+    const r = await api(`/api/works/${encodeURIComponent(currentWork.meta.workId)}/chapters/${idx}`, {
+      method: 'PUT',
+      body: { prose }
+    });
+    await loadWork(currentWork.meta.workId);
+    setMsg(`已保存第 ${idx + 1} 章 (${r.meta.chars} 字，Swipe 已归档)`);
+  } catch (e) { setMsg('保存失败: ' + e.message); }
+}
+
+function openOutlineEdit() {
+  if (!currentWork || !currentWork.outline) return setMsg('当前作品尚无大纲');
+  $('outlineJson').value = JSON.stringify(currentWork.outline, null, 2);
+  $('dlgOutline').classList.add('open');
+}
+
+async function saveOutlineEdit() {
+  try {
+    const outline = JSON.parse($('outlineJson').value);
+    await api(`/api/works/${encodeURIComponent(currentWork.meta.workId)}/outline`, {
+      method: 'PUT',
+      body: { outline }
+    });
+    closeDlg('dlgOutline');
+    await loadWork(currentWork.meta.workId);
+    setMsg('大纲已保存更新');
+  } catch (e) { setMsg('大纲保存失败: ' + e.message); }
+}
+
+function openPresetImport() {
+  $('impPresetResult').textContent = '';
+  $('dlgImportPreset').classList.add('open');
+}
+
+async function doImportPreset() {
+  const file = $('impPresetFile').files && $('impPresetFile').files[0];
+  if (!file) { $('impPresetResult').textContent = '请先选择一个预设 JSON 文件'; return; }
+  try {
+    const rawText = await file.text();
+    const rawPreset = JSON.parse(rawText);
+    const name = $('impPresetName').value.trim() || file.name.replace(/\.json$/i, '');
+    const res = await api('/api/presets/import', { method: 'POST', body: { rawPreset, name, save: true } });
+    await refreshPresets();
+    $('impPresetResult').textContent = `导入成功：${res.report.importedBlocksCount} 个 ST 模块 + 阶段骨架，提取思考步 ${res.report.thinkingStepsCount} 条，清洗正则 ${res.report.importedRegexesCount} 条`;
+  } catch (e) {
+    $('impPresetResult').textContent = '导入失败: ' + e.message;
+  }
+}
+
+function downloadBook() {
+  if (!currentWork) return setMsg('请先选择作品');
+  window.open(`/api/works/${encodeURIComponent(currentWork.meta.workId)}/book?download=1`, '_blank');
+}
+
+async function switchSwipe(idx, swipeIndex) {
+  await api(`/api/works/${encodeURIComponent(currentWork.meta.workId)}/chapters/${idx}/swipe`, {
+    method: 'POST',
+    body: { swipeIndex: Number(swipeIndex) }
+  });
+  await loadWork(currentWork.meta.workId);
+}
+
+async function assembleBook() {
+  if (!currentWork) return;
+  const r = await api(`/api/works/${encodeURIComponent(currentWork.meta.workId)}/assemble`, { method: 'POST', body: {} });
+  setMsg(`汇总成书完成: ${r.chaptersCompleted} 章 / ${r.totalChars} 字`);
+}
+
+function renderWorkspace() {
+  if (!currentWork) return;
+  const { plan, outline, chapters } = currentWork;
+  const html = [];
+  if (plan) {
+    html.push(`<div class="card">
+      <div class="between"><strong>${escHtml(plan.title || '未命名')}</strong><span class="badge">${escHtml(plan.series || '原创')}</span></div>
+      <p class="muted">${escHtml(plan.premise || '')}</p>
+      <div class="muted">核心冲突：${escHtml(plan.coreConflict || '')}</div>
+    </div>`);
+  }
+  if (outline && outline.chapters) {
+    outline.chapters.forEach((ch, idx) => {
+      const chObj = chapters[idx] || { prose: '', swipes: { activeIndex: 0, versions: [] } };
+      const sw = chObj.swipes || { activeIndex: 0, versions: [] };
+      const diag = chObj.meta && chObj.meta.diagnostics;
+      const brief = chObj.meta && chObj.meta.directorBrief;
+      const rec = chObj.meta && chObj.meta.chapterRecord;
+      const hitsLine = (diag && Array.isArray(diag.antiSlopHits) && diag.antiSlopHits.length)
+        ? ' ｜ 命中: ' + diag.antiSlopHits.slice(0, 6).map(h => `${escHtml(h.pattern)}×${h.count}`).join(', ')
+        : '';
+      const metaWarn = (diag && diag.hasMetaLeak)
+        ? ` ｜ ⚠ 元词/标签泄露(${escHtml((diag.metaLeakSamples || []).join(','))})`
+        : '';
+      html.push(`<div class="card">
+        <div class="between" style="margin-bottom:8px;">
+          <div><strong>第 ${idx + 1} 章 · ${escHtml(ch.title || '')}</strong> <span class="badge">${escHtml(ch.mood || ch.temp || '-')}</span></div>
+          <div class="row">
+            ${sw.versions.length > 1 ? `<select style="width:auto;" onchange="switchSwipe(${idx}, this.value)">${sw.versions.map((v, vi) => `<option value="${vi}" ${vi === sw.activeIndex ? 'selected' : ''}>${escHtml(v.id)} (${v.prose.length}字)</option>`).join('')}</select>` : ''}
+            <button class="primary" onclick="streamDraft(${idx})">${chObj.prose ? '重写生成 (Swipe)' : '流式生成'}</button>
+            <button onclick="polishCh(${idx})" ${chObj.prose ? '' : 'disabled'}>局部润色</button>
+            <button onclick="saveManualCh(${idx})">保存修改</button>
+          </div>
+        </div>
+        <div class="muted" style="margin-bottom:8px;">节拍：${(ch.beats || []).map(b => `[${escHtml(b.type || 'narr')}] ${escHtml(b.t || b)}`).join(' ｜ ')}</div>
+        ${brief ? `<details style="margin-bottom:6px;"><summary>导演思考与感知边界 (&lt;director_brief&gt;)</summary><pre class="mono" style="white-space:pre-wrap;">${escHtml(brief)}</pre></details>` : ''}
+        <textarea id="prose_${idx}" class="prose-box">${escHtml(chObj.prose || '')}</textarea>
+        ${rec ? `<div class="muted" style="margin-top:6px;">场记：${escHtml(rec)}</div>` : ''}
+        ${diag ? `<div class="muted" style="margin-top:4px;">诊断：${diag.totalChars} 字 · 对话 ${(diag.dialogueRatio*100).toFixed(1)}% · 套话 ${diag.antiSlopTotal} 次 · 末尾${diag.hookCheck.endsWithPunctuation ? '完整' : '疑未闭合'}${hitsLine}${metaWarn}</div>` : ''}
+      </div>`);
+    });
+  }
+  $('workspace').innerHTML = html.join('');
+}
+
+function openSettings() { $('dlgSettings').classList.add('open'); }
+async function saveSettings() {
+  await api('/api/settings', {
+    method: 'POST',
+    body: {
+      provider: $('setProvider').value,
+      baseUrl: $('setBaseUrl').value,
+      proseModel: $('setProseModel').value,
+      auxModel: $('setAuxModel').value,
+      thinkingLevel: $('setThinking').value,
+      apiKey: $('setKey').value || undefined
+    }
+  });
+  await refreshStatus();
+  closeDlg('dlgSettings');
+}
+async function testConn() {
+  $('testConnMsg').textContent = '测试中…';
+  const r = await api('/api/test-connection', {
+    method: 'POST',
+    body: {
+      provider: $('setProvider').value,
+      baseUrl: $('setBaseUrl').value,
+      model: $('setProseModel').value,
+      apiKey: $('setKey').value || undefined
+    }
+  });
+  $('testConnMsg').textContent = r.ok ? `成功 (${r.latencyMs}ms)` : `失败: ${r.error}`;
+}
+
+async function openTelemetry() {
+  const rows = await api('/api/telemetry?limit=30');
+  $('telemetryBody').innerHTML = `<table><thead><tr><th>阶段</th><th>模型</th><th>Prompt / Cached / Thought / Comp</th><th>耗时</th><th>状态</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${escHtml(r.stage)} (${escHtml(r.traffic)})</td><td class="mono">${escHtml(r.model)}</td><td>${r.promptTokens} / ${r.cachedTokens} / ${r.thoughtTokens || 0} / ${r.completionTokens || 0}</td><td>${r.latencyMs}ms</td><td>${r.ok ? 'OK' : escHtml(r.error)}</td></tr>`).join('') +
+    `</tbody></table>`;
+  $('dlgTelemetry').classList.add('open');
+}
+
+function openSearch() { $('dlgSearch').classList.add('open'); }
+async function doSearch() {
+  const packId = $('selPack').value;
+  const r = await api(`/api/packs/${encodeURIComponent(packId)}/search?q=${encodeURIComponent($('searchQ').value)}&mode=${$('searchMode').value}`);
+  $('searchResult').innerHTML = `<div>命中 ${r.totalMatched} 场 · ${escHtml(r.distributionFooter)}</div>` +
+    r.hits.map(h => `<div class="card" style="margin-top:8px;"><strong>[序${h.order}] ${escHtml(h.workTitle)} / ${escHtml(h.arcTitle)}</strong> (${h.charCount}字)<div style="margin-top:4px;white-space:pre-wrap;">${escHtml(h.text.slice(0, 320))}...</div></div>`).join('');
+}
+
+async function openMemory() {
+  if (!currentWork) return setMsg('请先选择作品');
+  const m = await api(`/api/works/${encodeURIComponent(currentWork.meta.workId)}/memory`);
+  $('memJson').value = JSON.stringify(m, null, 2);
+  $('dlgMemory').classList.add('open');
+}
+async function saveMem() {
+  const m = JSON.parse($('memJson').value);
+  await api(`/api/works/${encodeURIComponent(currentWork.meta.workId)}/memory`, { method: 'PUT', body: m });
+  closeDlg('dlgMemory');
+}
+async function rollbackMem() {
+  const m = await api(`/api/works/${encodeURIComponent(currentWork.meta.workId)}/memory/rollback`, {
+    method: 'POST',
+    body: { chapterIndex: Number($('rbIdx').value || 0) }
+  });
+  $('memJson').value = JSON.stringify(m, null, 2);
+}
+
+init();
+</script>
+</body>
+</html>

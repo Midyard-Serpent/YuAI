@@ -1,0 +1,20 @@
+{
+  "name": "yuai-v2",
+  "version": "0.2.0-alpha.1",
+  "private": true,
+  "description": "Gemini-first long-form fiction orchestrator with Author Packs, narrative tree retrieval, pluggable prompt compiler, and transactional per-chapter memory.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/v2.test.js",
+    "build:demo": "node bin/yuai.js build-pack --pack demo",
+    "launch": "node bin/launcher.js",
+    "launch:quick": "node bin/launcher.js --quick",
+    "serve": "node bin/yuai.js serve",
+    "build:web": "npm --prefix web-src run build",
+    "ab:dry": "node bin/ab-compare.js --dry-run",
+    "pack:release": "node scripts/pack-release.js"
+  }
+}

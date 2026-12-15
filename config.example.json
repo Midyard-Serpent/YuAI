@@ -1,0 +1,40 @@
+{
+  "transport": {
+    "provider": "gemini-native",
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+    "apiKeyEnv": "GEMINI_API_KEY",
+    "timeoutMs": 300000,
+    "safetyThreshold": "OFF"
+  },
+  "profiles": {
+    "prose": {
+      "model": "gemini-3.1-pro-preview",
+      "temperature": 1.0,
+      "topP": 0.95,
+      "topK": 64,
+      "maxOutputTokens": 32768,
+      "thinkingLevel": "medium"
+    },
+    "aux": {
+      "provider": "",
+      "baseUrl": "",
+      "apiKeyEnv": "GEMINI_AUX_API_KEY",
+      "model": "gemini-3-flash-preview",
+      "temperature": 0.25,
+      "topP": 0.9,
+      "maxOutputTokens": 8192,
+      "thinkingLevel": "low"
+    }
+  },
+  "savedProfiles": [],
+  "defaultPack": "demo",
+  "defaultPreset": "presets/gemini-fiction-v2.json",
+  "worksDir": "works",
+  "packsDir": "packs",
+  "host": "127.0.0.1",
+  "port": 43230,
+  "autoOpenBrowser": true,
+  "mockDefault": false,
+  "billingMode": "balanced",
+  "uploadBudget": "standard"
+}

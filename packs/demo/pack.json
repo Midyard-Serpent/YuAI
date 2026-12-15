@@ -1,0 +1,28 @@
+{
+  "id": "demo",
+  "name": "通用示例作者包",
+  "description": "开源示例作者卡带，演示纯文本导入、三级树检索与系列世界书按需注入。",
+  "corpusDir": "corpus",
+  "seriesRules": [
+    {
+      "key": "雾港",
+      "label": "雾港纪事",
+      "pattern": "雾港|灯塔|旧船厂"
+    }
+  ],
+  "aliases": [
+    ["林沉", "守灯人", "老林"],
+    ["白鸥号", "旧拖船"],
+    ["苏澄", "气象员"]
+  ],
+  "revealEdges": [
+    {
+      "s": "灰衣测绘员",
+      "r": "实为",
+      "o": "苏澄",
+      "revealOrder": 2
+    }
+  ],
+  "antiSlopFile": "anti-slop.json",
+  "worldbookFile": "worldbook.json"
+}

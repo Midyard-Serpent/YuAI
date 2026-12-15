@@ -1,0 +1,124 @@
+{
+  "version": 2,
+  "packId": "demo",
+  "builtAt": "2026-12-15T14:25:02.874Z",
+  "seriesTree": [
+    {
+      "series": "雾港纪事",
+      "works": [
+        {
+          "workId": "雾港灯塔夜班",
+          "title": "雾港灯塔夜班",
+          "tags": [],
+          "charCount": 1394,
+          "arcCount": 2,
+          "arcs": [
+            {
+              "arcId": "雾港灯塔夜班#a1",
+              "title": "第1章 夜雾里的铜钟与灯塔",
+              "sceneCount": 1,
+              "sceneIds": [
+                "sc_0001"
+              ]
+            },
+            {
+              "arcId": "雾港灯塔夜班#a2",
+              "title": "第2章 机械室的茶杯与旧刻度",
+              "sceneCount": 1,
+              "sceneIds": [
+                "sc_0002"
+              ]
+            }
+          ]
+        },
+        {
+          "workId": "雾港旧船厂回声",
+          "title": "雾港旧船厂回声",
+          "tags": [],
+          "charCount": 1211,
+          "arcCount": 2,
+          "arcs": [
+            {
+              "arcId": "雾港旧船厂回声#a1",
+              "title": "第1章 三号干船坞的铁锈味",
+              "sceneCount": 1,
+              "sceneIds": [
+                "sc_0003"
+              ]
+            },
+            {
+              "arcId": "雾港旧船厂回声#a2",
+              "title": "第2章 底舱铁箱与未寄出的信",
+              "sceneCount": 1,
+              "sceneIds": [
+                "sc_0004"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "nodeId": "sc_0001",
+      "order": 1,
+      "workId": "雾港灯塔夜班",
+      "workTitle": "雾港灯塔夜班",
+      "arcId": "雾港灯塔夜班#a1",
+      "arcTitle": "第1章 夜雾里的铜钟与灯塔",
+      "series": "雾港纪事",
+      "tags": [],
+      "isForeword": false,
+      "charCount": 503,
+      "dialogueRatio": 0.225,
+      "mood": "warm",
+      "preview": "九点一刻，南角灯塔外墙的铁皮温度降到了七度。 海雾并不是一下子压过来的。先是防波堤尽头的航标灯蒙了一层白晕，接着是潮水拍在礁石上的声音变得闷钝，像是隔着半堵湿透的棉被传进耳膜。林沉把窗栓扣死，指腹从粗糙的漆面上抹过，沾了一手咸涩的潮气。 楼"
+    },
+    {
+      "nodeId": "sc_0002",
+      "order": 2,
+      "workId": "雾港灯塔夜班",
+      "workTitle": "雾港灯塔夜班",
+      "arcId": "雾港灯塔夜班#a2",
+      "arcTitle": "第2章 机械室的茶杯与旧刻度",
+      "series": "雾港纪事",
+      "tags": [],
+      "isForeword": false,
+      "charCount": 866,
+      "dialogueRatio": 0.363,
+      "mood": "dialog",
+      "preview": "三楼的空气比一楼更暖，聚光灯底座的变压器正发出低频的蜂鸣。纸带记录仪还在匀速走纸，细尖的墨水笔在方格纸上划出一条微微颤抖的折线。 苏澄蹲在机器旁边，从口袋里摸出游标卡尺，对照纸带上的刻度一格一格地量。她的动作很稳，袖口磨毛的纤维随着手腕转动"
+    },
+    {
+      "nodeId": "sc_0003",
+      "order": 3,
+      "workId": "雾港旧船厂回声",
+      "workTitle": "雾港旧船厂回声",
+      "arcId": "雾港旧船厂回声#a1",
+      "arcTitle": "第1章 三号干船坞的铁锈味",
+      "series": "雾港纪事",
+      "tags": [],
+      "isForeword": false,
+      "charCount": 482,
+      "dialogueRatio": 0.207,
+      "mood": "warm",
+      "preview": "凌晨四点半的潮水退到最低点，露出一片发黑的碎贝壳滩涂。 旧船厂早已断电，铁皮屋顶在海风里一扇一扇地掀动，发出钝重的咔嗒声。林沉走在前面，胶鞋踩在湿泥里，每拔出一步都要带起一点粘稠的吸力。灰衣测绘员——昨晚在灯塔上自称苏澄的女人——跟在三步之"
+    },
+    {
+      "nodeId": "sc_0004",
+      "order": 4,
+      "workId": "雾港旧船厂回声",
+      "workTitle": "雾港旧船厂回声",
+      "arcId": "雾港旧船厂回声#a2",
+      "arcTitle": "第2章 底舱铁箱与未寄出的信",
+      "series": "雾港纪事",
+      "tags": [],
+      "isForeword": false,
+      "charCount": 704,
+      "dialogueRatio": 0.089,
+      "mood": "cold",
+      "preview": "驾驶室后面的铁门并没有上锁，门轴卡死在半开的位置，刚好能侧身挤过去。 船舱内部积着一层干透的盐霜，手电光扫过去，铁壁上反出细碎的白点。空气闷得发沉，混合着陈旧木材与发霉帆布的气味。两人沿着窄道往下进了底舱，鞋底踩在格栅板上，空洞的回响顺着龙"
+    }
+  ]
+}
